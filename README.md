@@ -46,6 +46,26 @@ uvicorn app.main:app --reload
 | POST | /api/auth/login | Sign in with email + password |
 | POST | /api/auth/google | Sign in / sign up with Google |
 | GET | /api/auth/me | Current user (needs token) |
+| GET, POST | /api/organisations | List organisations (public) · create one (admin) |
+| GET, POST, PATCH | /api/organisations/{id}/services | Services of an organisation (see below) |
+| GET, POST | /api/organisations/{id}/counters | Counters (list: org staff · create: org admin) |
+| GET, POST, DELETE | /api/organisations/{id}/members | Staff and admins of an organisation (org admin) |
+| GET | /api/organisations/{id}/analytics | Today's ticket counts and average wait (org admin) |
+| POST | /api/tickets | Customer joins a queue |
+| GET | /api/tickets/me | Customer's own tickets |
+| GET | /api/tickets/{id} | One ticket with live position (its customer or org staff) |
+| PATCH | /api/tickets/{id}/status | Customer cancels · staff serve, complete, skip or cancel |
+| GET | /api/services/{id}/queue | Today's tickets for a service (org staff) |
+| POST | /api/queues/{id}/call-next | Call the longest-waiting ticket (org staff) |
+
+## Queue rules
+- **One queue per service per day.** Days follow `QUEUE_TIMEZONE` (default `Africa/Nairobi`), and ticket numbers restart daily: `GC-001`, `GC-002`, ...
+- **One active ticket per customer per service** (WAITING, CALLED or SERVING). A second join gives `409 TICKET_ALREADY_ACTIVE`.
+- **Status flow:** `WAITING -> CALLED -> SERVING -> COMPLETED`; staff can also skip or cancel a WAITING/CALLED ticket; customers can cancel their own WAITING/CALLED ticket. Anything else gives `409 INVALID_STATUS_CHANGE`.
+- **Call next** takes the oldest WAITING ticket with `FOR UPDATE SKIP LOCKED`, so two counters never get the same customer. It returns `null` when nobody is waiting.
+- **Position and estimated wait** are worked out live: position 1 is next; wait = people ahead × the service's `avg_service_minutes`.
+- Every status change is stored in `ticket_events`.
+- **Staff** are added by email and must already have an account (Staff or Admin role); removing them deactivates the membership.
 
 ## Authentication
 The API issues its own JWT. Send it on protected requests as `Authorization: Bearer <access_token>`.
@@ -114,6 +134,12 @@ Endpoints for the services (queues) an organisation offers. Every service belong
 and removes its dependency on Supabase's `auth.users`. It has already been applied to the shared Supabase project.
 
 `sql/002_services_prefix.sql` adds `services.prefix` (1-5 uppercase letters, unique per organisation).
+
+`sql/003_counter_service.sql` adds `counters.service_id` (the service a counter usually serves, optional).
+
+`sql/004_member_counter.sql` adds `organisation_members.counter_id` (the counter a staff member usually works at, optional).
+
+Run 003 and 004 once in the Supabase SQL editor before using counters and staff members. Both are safe to run more than once.
 
 ## Tests
 ```bash

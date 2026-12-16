@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api.routes import auth, counters, health, members, organisations, services, tickets
+from app.api.routes import analytics, auth, counters, health, members, organisations, services, tickets
 
 app = FastAPI(title=settings.APP_NAME, version="0.1.0")
 
@@ -22,3 +22,4 @@ app.include_router(services.router)
 app.include_router(counters.router)
 app.include_router(members.router)
 app.include_router(tickets.router)
+app.include_router(analytics.router)
