@@ -7,6 +7,7 @@ from app.core.google import GoogleTokenError, verify_google_id_token
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.profile import Profile
 from app.schemas.auth import GoogleAuthRequest, LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.services.organisation_management import get_user_organisation_id
 
 
 def _normalise_email(email: str) -> str:
@@ -17,9 +18,16 @@ def _find_by_email(db: Session, email: str) -> Profile | None:
     return db.scalar(select(Profile).where(func.lower(Profile.email) == _normalise_email(email)))
 
 
-def _token_response(user: Profile) -> TokenResponse:
+def _token_response(db: Session, user: Profile) -> TokenResponse:
     token = create_access_token(user_id=str(user.id), role=user.role.value)
-    return TokenResponse(access_token=token, user=UserOut.model_validate(user))
+    return TokenResponse(access_token=token, user=user_out(db, user))
+
+
+def user_out(db: Session, user: Profile) -> UserOut:
+    """The user as the API returns it, including the organisation they work in."""
+    out = UserOut.model_validate(user)
+    out.organisation_id = get_user_organisation_id(db, user)
+    return out
 
 
 def _save_new_user(db: Session, user: Profile) -> Profile:
@@ -42,7 +50,7 @@ def register_user(db: Session, data: RegisterRequest) -> TokenResponse:
         password_hash=hash_password(data.password),
         role=data.role,
     )
-    return _token_response(_save_new_user(db, user))
+    return _token_response(db, _save_new_user(db, user))
 
 
 def login_user(db: Session, data: LoginRequest) -> TokenResponse:
@@ -50,7 +58,7 @@ def login_user(db: Session, data: LoginRequest) -> TokenResponse:
     # Same message for "no such email" and "wrong password" so emails can't be discovered.
     if not user or not verify_password(data.password, user.password_hash):
         raise api_error(401, "INVALID_CREDENTIALS", "Incorrect email or password.")
-    return _token_response(user)
+    return _token_response(db, user)
 
 
 def google_sign_in(db: Session, data: GoogleAuthRequest) -> TokenResponse:
@@ -67,7 +75,7 @@ def google_sign_in(db: Session, data: GoogleAuthRequest) -> TokenResponse:
     # 1. Returning Google user
     user = db.scalar(select(Profile).where(Profile.google_id == google_id))
     if user:
-        return _token_response(user)
+        return _token_response(db, user)
 
     # 2. Existing email/password account -> link Google to it (Google verified the email)
     user = _find_by_email(db, claims["email"])
@@ -75,7 +83,7 @@ def google_sign_in(db: Session, data: GoogleAuthRequest) -> TokenResponse:
         user.google_id = google_id
         db.commit()
         db.refresh(user)
-        return _token_response(user)
+        return _token_response(db, user)
 
     # 3. New account
     user = Profile(
@@ -85,4 +93,4 @@ def google_sign_in(db: Session, data: GoogleAuthRequest) -> TokenResponse:
         password_hash=None,
         role=data.role,
     )
-    return _token_response(_save_new_user(db, user))
+    return _token_response(db, _save_new_user(db, user))

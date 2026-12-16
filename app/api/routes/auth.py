@@ -38,6 +38,6 @@ def google(data: GoogleAuthRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/me", response_model=UserOut, responses={401: _error("NOT_AUTHENTICATED")})
-def me(current_user: Profile = Depends(get_current_user)):
+def me(current_user: Profile = Depends(get_current_user), db: Session = Depends(get_db)):
     """Return the logged-in user. Send 'Authorization: Bearer <access_token>'."""
-    return current_user
+    return auth_service.user_out(db, current_user)
