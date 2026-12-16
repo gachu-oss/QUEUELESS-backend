@@ -34,3 +34,20 @@ def get_current_user(
         raise api_error(401, "INVALID_TOKEN", "Invalid authentication token.", _AUTH_HEADERS)
     return user
 
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> Profile | None:
+    """
+    For public endpoints that show extra data to logged-in users.
+    Returns the user if a valid token is sent, otherwise None (never raises 401).
+    """
+    if credentials is None:
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        return db.get(Profile, uuid.UUID(payload["sub"]))
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None
