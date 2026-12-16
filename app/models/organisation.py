@@ -46,5 +46,7 @@ class OrganisationMember(Base):
         Uuid, ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True
     )
     role: Mapped[str] = mapped_column(Text, nullable=False)  # MemberRole value
+    # Counter this staff member usually works at (optional); added by sql/004_member_counter.sql
+    counter_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("counters.id", ondelete="SET NULL"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
