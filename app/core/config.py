@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str  # required: the app will not start without it
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    BCRYPT_ROUNDS: int = 12  # password hashing cost; tests lower it to run fast
 
     # Google sign-in: OAuth 2.0 Web client ID from Google Cloud Console
     GOOGLE_CLIENT_ID: str = ""

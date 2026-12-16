@@ -79,9 +79,41 @@ that Google account signs up. A Google sign-in with the same email as an existin
 | 401 | INVALID_CREDENTIALS, NOT_AUTHENTICATED, INVALID_TOKEN, TOKEN_EXPIRED, INVALID_GOOGLE_TOKEN, GOOGLE_EMAIL_NOT_VERIFIED |
 | 422 | Validation error (bad email, short password, passwords do not match, unknown role) |
 
+## Services
+Endpoints for the services (queues) an organisation offers. Every service belongs to the organisation in its URL.
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | /api/organisations/{org_id}/services | Anyone | List services with `waiting_count`. Inactive ones are shown only to this organisation's admins. |
+| GET | /api/organisations/{org_id}/services/{service_id} | Anyone | One service (inactive: admins only) |
+| POST | /api/organisations/{org_id}/services | Org admin | Create a service |
+| PATCH | /api/organisations/{org_id}/services/{service_id} | Org admin | Update details, or `{"is_active": false/true}` to deactivate/activate |
+
+"Org admin" means a user with role `ADMIN` who created the organisation or is an active `ORG_ADMIN` in `organisation_members`.
+
+**Create body:**
+```json
+{ "name": "General Consultation", "prefix": "GC", "avg_service_minutes": 10, "description": "optional" }
+```
+`prefix` is 1-5 letters (stored in uppercase), unique within the organisation, and used in ticket numbers (GC-001).
+`avg_service_minutes` is 1-480 and defaults to 10.
+
+**Response:**
+```json
+{ "id": "uuid", "organisation_id": "uuid", "name": "General Consultation", "prefix": "GC",
+  "description": null, "avg_service_minutes": 10, "is_active": true, "waiting_count": 3,
+  "created_at": "...", "updated_at": "..." }
+```
+`waiting_count` is the number of tickets with status `WAITING` for that service.
+
+**Errors:** `ORGANISATION_NOT_FOUND`, `SERVICE_NOT_FOUND` (404) · `FORBIDDEN`, `NOT_ORGANISATION_ADMIN` (403) ·
+`SERVICE_NAME_TAKEN`, `SERVICE_PREFIX_TAKEN`, `SERVICE_ALREADY_EXISTS` (409) · validation errors (422).
+
 ### Database change
 `sql/001_auth_profiles.sql` adds `email`, `password_hash`, `google_id` and `role` to `profiles`
 and removes its dependency on Supabase's `auth.users`. It has already been applied to the shared Supabase project.
+
+`sql/002_services_prefix.sql` adds `services.prefix` (1-5 uppercase letters, unique per organisation).
 
 ## Tests
 ```bash

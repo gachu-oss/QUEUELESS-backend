@@ -1,1 +1,5 @@
-from app.models.profile import Profile, UserRole  # noqa: F401  (registers the table on Base)
+# Importing the models registers their tables on Base.metadata
+from app.models.organisation import MemberRole, Organisation, OrganisationMember  # noqa: F401
+from app.models.profile import Profile, UserRole  # noqa: F401
+from app.models.service import Service  # noqa: F401
+from app.models.ticket import Ticket, TicketStatus  # noqa: F401
