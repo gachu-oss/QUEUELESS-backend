@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -19,10 +20,20 @@ def health():
 @router.get("/health/db")
 def health_db(db: Session = Depends(get_db)):
     """Can the API reach the database (Supabase)?"""
+
     if not settings.DATABASE_URL:
-        return JSONResponse(status_code=503, content={"status": "error", "database": "not configured"})
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "database": "not configured"}
+        )
+
     try:
         db.execute(text("SELECT 1"))
+
     except SQLAlchemyError:
-        return JSONResponse(status_code=503, content={"status": "error", "database": "unreachable"})
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "database": "unreachable"}
+        )
+
     return {"status": "ok", "database": "connected"}

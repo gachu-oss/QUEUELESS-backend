@@ -62,3 +62,14 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    email: EmailStr
+    role: UserRole
+    phone: str | None = None
+    organisation_id: uuid.UUID | None = None  # organisation a STAFF/ADMIN works in; None for customers
+    created_at: datetime
