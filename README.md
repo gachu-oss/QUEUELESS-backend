@@ -143,8 +143,22 @@ Run 003 and 004 once in the Supabase SQL editor before using counters and staff 
 
 ## Tests
 ```bash
-pytest --cov=app --cov-report=term-missing
+pytest
 ```
+`pytest.ini` makes every run measure coverage of `app/` (lines and branches) and **fail if it is below 80%**.
+The tests use an in-memory SQLite database, so they never touch Supabase and need no `.env`.
+
+| File | What it covers |
+|---|---|
+| `test_health.py` | `/health`, `/health/db` |
+| `test_auth.py`, `test_google_auth.py` | Register, login, Google sign-in, `/me`, tokens |
+| `test_permissions.py` | Role checks (customer, staff, admin) |
+| `test_organisations.py` | Create, list and get organisations; `organisation_id` on the user |
+| `test_services.py` | Create, list, edit and turn off services |
+| `test_counters.py` | Create, list, edit and turn off counters |
+| `test_members.py` | Add, list and remove staff |
+| `test_tickets.py` | Join, cancel, history, call next, status changes, daily reset |
+| `test_analytics.py` | Today's counts and average wait |
 
 ## Contributing
 Branch from `main` using `feature/`, `fix/` or `docs/` prefixes, and open a pull request.
