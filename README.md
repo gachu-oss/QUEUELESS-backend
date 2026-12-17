@@ -35,7 +35,7 @@ app/
   models/            # SQLAlchemy models (database tables)
   schemas/           # Pydantic request/response shapes
   services/          # business logic
-  seed_demo.py       # demo accounts and data (python -m app.seed_demo)
+  create_admin.py    # create admin accounts (python -m app.create_admin)
 tests/               # pytest tests
 ```
 
@@ -64,40 +64,15 @@ If the email already has an account, it becomes an admin and its password and na
 `--all-organisations` also makes them an organisation admin of every organisation, so their Admin Dashboard opens
 on one straight away. Leave out `ADMIN_PASSWORD` to be asked for the password instead.
 
-## Demo accounts and data
-Fill the database with demo accounts and a live-looking queue:
-```bash
-python -m app.seed_demo
-```
-It only adds what is missing, so it is safe to run again. It also removes the "QueueLess Demo" clinic and bank
-made by earlier versions of the script, with their tickets. Queues restart every day, so **run it on the morning
-of a demo**: it adds a fresh queue for today if today has none yet.
+## Data
+The app only uses real data in the Supabase database; there are no demo accounts or seed scripts.
+The organisations currently set up are real places in Nairobi CBD:
+- **KCB Bank - Moi Avenue** (Kencom House, Moi Avenue): Cash Deposits & Withdrawals `CS`, Account Opening & Cards `AC`, Loans & Mortgages `LN`
+- **I&M Bank - Kenyatta Avenue** (I&M Bank Tower, Kenyatta Avenue): Cash Services `CS`, Customer Service `CU`, Forex & Remittances `FX`
+- **Huduma Centre - GPO** (Teleposta Towers, Kenyatta Avenue): National ID & Birth Certificates `ID`, Driving Licence Renewal `DL`, Business Registration `BR`
 
-All demo accounts use the password **`QueueLess2026`** (set `DEMO_PASSWORD` before seeding to change it).
-
-| Role | Email | Name | What you see after logging in |
-|---|---|---|---|
-| Admin | `admin@queueless.demo` | Amina Wanjiru | Admin Dashboard of KCB Bank - Moi Avenue: services, counters, staff and today's analytics |
-| Staff | `staff1@queueless.demo` | Brian Otieno | Staff Dashboard, KCB Teller 1 (Cash Deposits & Withdrawals) |
-| Staff | `staff2@queueless.demo` | Cynthia Mutua | Staff Dashboard, KCB Customer Service Desk (Account Opening & Cards) |
-| Customer | `customer1@queueless.demo` … `customer5@queueless.demo` | David, Esther, Faith, George, Halima | Their ticket and history |
-
-**Demo data**
-Real places in Nairobi CBD:
-- **KCB Bank - Moi Avenue** (Kencom House, Moi Avenue): Cash Deposits & Withdrawals `CS` (5 min), Account Opening & Cards `AC` (12 min), Loans & Mortgages `LN` (15 min); Teller 1, Customer Service Desk, Loans Desk
-- **I&M Bank - Kenyatta Avenue** (I&M Bank Tower, Kenyatta Avenue): Cash Services `CS` (4 min), Customer Service `CU` (10 min), Forex & Remittances `FX` (8 min); Teller 1, Desk 1, Forex Desk
-- **Huduma Centre - GPO** (Teleposta Towers, Kenyatta Avenue): National ID & Birth Certificates `ID` (15 min), Driving Licence Renewal `DL` (10 min), Business Registration `BR` (12 min); Counters 1-3
-- **Today's KCB cash queue:** `CS-001` and `CS-002` completed, `CS-003` being served, `CS-004` and `CS-005` waiting.
-  The Admin's analytics shows real counts and an average wait.
-
-**Suggested demo flow**
-1. Log in as `customer5@queueless.demo`: KCB ticket `CS-005`, position 2, about 5 minutes wait.
-2. Log in as `staff1@queueless.demo`: open Cash Deposits & Withdrawals, complete `CS-003`, press **Call next**: `CS-004` is called.
-3. Back as the customer: now position 1.
-4. Log in as `admin@queueless.demo`: analytics updates; add a service or a counter; add a staff member.
-5. Register a new customer and join Huduma Centre's Driving Licence Renewal queue: they get `DL-001`.
-
-The demo emails use the made-up `queueless.demo` domain, so no real mailbox is involved.
+Customers and staff sign up in the app. Admins are created with `python -m app.create_admin` (see above) and
+manage organisations, services, counters and staff from the Admin Dashboard.
 
 ## Endpoints
 | Method | Path | Purpose |
