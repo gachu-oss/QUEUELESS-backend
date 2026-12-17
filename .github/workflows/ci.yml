@@ -19,6 +19,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Lint
+        run: ruff check .
+
       # Tests use an in-memory SQLite database: no Supabase or secrets needed here
       - name: Run tests (fails below 80% coverage)
         run: pytest --cov=app --cov-report=term-missing --cov-fail-under=80

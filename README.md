@@ -183,6 +183,8 @@ Run 003 and 004 once in the Supabase SQL editor before using counters and staff 
 ```bash
 pytest
 ```
+Lint before pushing: `ruff check .` (add `--fix` to fix import order and similar issues automatically).
+
 `pytest.ini` makes every run measure coverage of `app/` (lines and branches) and **fail if it is below 80%**.
 The tests use an in-memory SQLite database, so they never touch Supabase and need no `.env`.
 
@@ -201,8 +203,9 @@ The tests use an in-memory SQLite database, so they never touch Supabase and nee
 ## Continuous integration
 `.github/workflows/ci.yml` runs on every pull request and every push to `main`:
 1. Installs Python 3.11 and `requirements.txt`
-2. Runs `pytest` and fails if coverage of `app/` is below 80%
-3. Checks the app starts
+2. Runs `ruff check .` (lint and import order, rules in `ruff.toml`)
+3. Runs `pytest` and fails if coverage of `app/` is below 80%
+4. Checks the app starts
 
 The tests use an in-memory SQLite database, so CI needs no secrets and never touches Supabase.
 
