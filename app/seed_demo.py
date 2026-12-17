@@ -5,7 +5,8 @@ Demo accounts and data for presentations.
 
 Creates (only what is missing, so it is safe to run again):
 - an admin, two staff and five customer accounts, all with the same demo password
-- two organisations with services and counters, the staff assigned to counters
+- three real Nairobi CBD organisations (KCB, I&M Bank, Huduma Centre GPO) with services and counters,
+  the staff assigned to counters; organisations from earlier versions of this script are removed
 - today's queue: some tickets completed, one being served and some waiting, so every dashboard has data
 
 Run it on the morning of a demo: queues restart every day, so it adds a fresh queue for today
@@ -16,7 +17,7 @@ import os
 import sys
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import queue_today
@@ -25,7 +26,7 @@ from app.models.counter import Counter
 from app.models.organisation import MemberRole, Organisation, OrganisationMember
 from app.models.profile import Profile, UserRole
 from app.models.service import Service
-from app.models.ticket import Ticket, TicketStatus
+from app.models.ticket import Ticket, TicketEvent, TicketStatus
 from app.services import ticket_service
 
 DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "QueueLess2026")
@@ -41,35 +42,68 @@ CUSTOMERS = [
 ]
 
 # (name, slug, location, description, [(service name, prefix, minutes, description)], [counter names])
+# Real places in and around Nairobi CBD, so the demo looks like the city it is built for.
 ORGANISATIONS = [
     (
-        "QueueLess Demo Clinic",
-        "queueless-demo-clinic",
-        "Nairobi CBD",
-        "Outpatient clinic: consultations, pharmacy and lab tests.",
+        "KCB Bank - Moi Avenue",
+        "kcb-moi-avenue",
+        "Kencom House, Moi Avenue, Nairobi CBD",
+        "Deposits, withdrawals, account opening, cards and loans.",
         [
-            ("General Consultation", "GC", 10, "See a doctor for a general check-up."),
-            ("Pharmacy", "PH", 5, "Collect prescribed medicine."),
-            ("Laboratory", "LB", 15, "Blood and other lab tests."),
+            ("Cash Deposits & Withdrawals", "CS", 5, "Deposit or withdraw cash at the teller."),
+            ("Account Opening & Cards", "AC", 12, "Open an account, replace a card or get a statement."),
+            ("Loans & Mortgages", "LN", 15, "Speak to a relationship officer about a loan."),
+        ],
+        ["Teller 1", "Customer Service Desk", "Loans Desk"],
+    ),
+    (
+        "I&M Bank - Kenyatta Avenue",
+        "im-bank-kenyatta-avenue",
+        "I&M Bank Tower, Kenyatta Avenue, Nairobi CBD",
+        "Cash services, accounts, forex and money transfers.",
+        [
+            ("Cash Services", "CS", 4, "Deposits and withdrawals."),
+            ("Customer Service", "CU", 10, "Accounts, cards and statements."),
+            ("Forex & Remittances", "FX", 8, "Buy or sell foreign currency and send money abroad."),
+        ],
+        ["Teller 1", "Desk 1", "Forex Desk"],
+    ),
+    (
+        "Huduma Centre - GPO",
+        "huduma-centre-gpo",
+        "Teleposta Towers, Kenyatta Avenue, Nairobi CBD",
+        "Government services: national IDs, birth certificates, driving licences and business registration.",
+        [
+            ("National ID & Birth Certificates", "ID", 15, "Apply for or replace an ID or birth certificate."),
+            ("Driving Licence Renewal", "DL", 10, "Renew a driving licence."),
+            ("Business Registration", "BR", 12, "Register a business name or company."),
         ],
         ["Counter 1", "Counter 2", "Counter 3"],
     ),
-    (
-        "QueueLess Demo Bank",
-        "queueless-demo-bank",
-        "Westlands, Nairobi",
-        "Bank branch: deposits, withdrawals and account services.",
-        [
-            ("Cash Deposits & Withdrawals", "CS", 4, "Teller services."),
-            ("Customer Service", "CU", 12, "Open accounts, cards and statements."),
-        ],
-        ["Teller 1", "Desk 1"],
-    ),
 ]
 
-# Today's demo queue for the clinic's General Consultation: minutes ago each customer joined.
+# Organisations from earlier versions of this script. Seeding removes them, with their tickets,
+# so the organisation list only shows the organisations above.
+OLD_DEMO_SLUGS = ["queueless-demo-clinic", "queueless-demo-bank"]
+
+# Today's demo queue for KCB's Cash Deposits & Withdrawals: minutes ago each customer joined.
 # The first two are completed, the third is being served and the rest are waiting.
 QUEUE_MINUTES_AGO = [55, 42, 30, 18, 6]
+
+
+def _remove_old_demo_orgs(db: Session) -> None:
+    """Delete organisations made by earlier versions of this script, with their tickets."""
+    old_ids = list(db.scalars(select(Organisation.id).where(Organisation.slug.in_(OLD_DEMO_SLUGS))))
+    if not old_ids:
+        return
+    # Children first: tickets do not cascade in Supabase, and SQLite (tests) skips cascades
+    old_tickets = select(Ticket.id).where(Ticket.organisation_id.in_(old_ids))
+    db.execute(delete(TicketEvent).where(TicketEvent.ticket_id.in_(old_tickets)))
+    db.execute(delete(Ticket).where(Ticket.organisation_id.in_(old_ids)))
+    for model in (OrganisationMember, Counter, Service):
+        db.execute(delete(model).where(model.organisation_id.in_(old_ids)))
+    db.execute(delete(Organisation).where(Organisation.id.in_(old_ids)))
+    db.commit()
 
 
 def _get_or_create_user(db: Session, full_name: str, email: str, role: UserRole) -> Profile:
@@ -162,6 +196,7 @@ def _seed_todays_queue(db: Session, service: Service, counter: Counter, staff: P
 
 def seed(db: Session) -> dict:
     """Create whatever demo data is missing. Returns a summary of what is there."""
+    _remove_old_demo_orgs(db)
     admin = _get_or_create_user(db, *ADMIN, UserRole.ADMIN)
     staff = [_get_or_create_user(db, name, email, UserRole.STAFF) for name, email in STAFF]
     customers = [_get_or_create_user(db, name, email, UserRole.CUSTOMER) for name, email in CUSTOMERS]
@@ -180,8 +215,8 @@ def seed(db: Session) -> dict:
         orgs.append((org, made_services, made_counters))
         db.commit()
 
-    _, clinic_services, clinic_counters = orgs[0]  # today's queue: the clinic's General Consultation
-    tickets_created = _seed_todays_queue(db, clinic_services[0], clinic_counters[0], staff[0], customers)
+    _, kcb_services, kcb_counters = orgs[0]  # today's queue: KCB's Cash Deposits & Withdrawals
+    tickets_created = _seed_todays_queue(db, kcb_services[0], kcb_counters[0], staff[0], customers)
     return {
         "accounts": 1 + len(staff) + len(customers),
         "organisations": [org.name for org, _, _ in orgs],
