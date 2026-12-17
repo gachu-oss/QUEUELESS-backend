@@ -186,6 +186,17 @@ def test_call_next_rejects_counter_from_other_org(client, setup):
     assert res.json()["detail"]["code"] == "COUNTER_NOT_FOUND"
 
 
+def test_call_next_rejects_turned_off_counter(client, setup):
+    join(client, setup)
+    org_id = setup["service"]["organisation_id"]
+    client.patch(f"/api/organisations/{org_id}/counters/{setup['counter']['id']}", json={"is_active": False},
+                 headers=setup["admin_h"])
+    res = call_next(client, setup, {"counter_id": setup["counter"]["id"]})
+    assert res.status_code == 400
+    assert res.json()["detail"]["code"] == "COUNTER_INACTIVE"
+    assert call_next(client, setup).json()["status"] == "CALLED"  # the ticket was still waiting
+
+
 def test_call_next_is_staff_of_org_only(client, setup):
     join(client, setup)
     assert call_next(client, setup, who="outsider_h").status_code == 403
