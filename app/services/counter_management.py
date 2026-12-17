@@ -15,7 +15,9 @@ from app.schemas.counter import CounterCreate, CounterUpdate
 
 def list_counters(db: Session, organisation: Organisation) -> list[Counter]:
     query = select(Counter).where(Counter.organisation_id == organisation.id)
-    return list(db.scalars(query.order_by(Counter.counter_number.is_(None), Counter.counter_number, Counter.name)).all())
+    # numbered counters first (1, 2, 3...), then unnumbered ones by name
+    query = query.order_by(Counter.counter_number.is_(None), Counter.counter_number, Counter.name)
+    return list(db.scalars(query).all())
 
 
 def get_counter_in_organisation(db: Session, organisation_id: uuid.UUID, counter_id: uuid.UUID) -> Counter:
@@ -59,7 +61,7 @@ def _commit(db: Session) -> None:
         db.commit()
     except IntegrityError:  # two admins saving the same name/number at the same moment
         db.rollback()
-        raise api_error(409, "COUNTER_ALREADY_EXISTS", "A counter with this name or number already exists.")
+        raise api_error(409, "COUNTER_ALREADY_EXISTS", "A counter with this name or number already exists.") from None
 
 
 def create_counter(db: Session, organisation: Organisation, data: CounterCreate) -> Counter:
@@ -85,7 +87,9 @@ def update_counter(db: Session, counter: Counter, data: CounterUpdate) -> Counte
     changes = {k: v for k, v in changes.items() if v is not None or k in ("counter_number", "service_id")}
     if "service_id" in changes:
         _check_service(db, counter.organisation_id, changes["service_id"])
-    _check_unique(db, counter.organisation_id, changes.get("name"), changes.get("counter_number"), exclude_id=counter.id)
+    _check_unique(
+        db, counter.organisation_id, changes.get("name"), changes.get("counter_number"), exclude_id=counter.id
+    )
     for field, value in changes.items():
         setattr(counter, field, value)
     if changes:

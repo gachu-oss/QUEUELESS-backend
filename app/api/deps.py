@@ -25,9 +25,9 @@ def get_current_user(
         payload = decode_access_token(credentials.credentials)
         user_id = uuid.UUID(payload["sub"])
     except jwt.ExpiredSignatureError:  # must come before PyJWTError (it is a subclass)
-        raise api_error(401, "TOKEN_EXPIRED", "Your session has expired. Please log in again.", _AUTH_HEADERS)
+        raise api_error(401, "TOKEN_EXPIRED", "Your session has expired. Please log in again.", _AUTH_HEADERS) from None
     except (jwt.PyJWTError, KeyError, ValueError):
-        raise api_error(401, "INVALID_TOKEN", "Invalid authentication token.", _AUTH_HEADERS)
+        raise api_error(401, "INVALID_TOKEN", "Invalid authentication token.", _AUTH_HEADERS) from None
 
     user = db.get(Profile, user_id)
     if user is None:

@@ -16,4 +16,6 @@ class OrganisationAnalytics(BaseModel):
     completed_count: int
     skipped_count: int
     cancelled_count: int
-    avg_wait_minutes: int | None = Field(description="Average minutes from joining to being called; null if nobody was called yet")
+    avg_wait_minutes: int | None = Field(
+        description="Average minutes from joining to being called; null if nobody was called yet"
+    )

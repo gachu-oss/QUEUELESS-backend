@@ -15,7 +15,9 @@ class MemberCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")  # the form also sends full_name/name, which come from the account
 
     email: EmailStr
-    role: MemberRole = Field(default=MemberRole.STAFF, description="STAFF or ORG_ADMIN (ADMIN is accepted as ORG_ADMIN)")
+    role: MemberRole = Field(
+        default=MemberRole.STAFF, description="STAFF or ORG_ADMIN (ADMIN is accepted as ORG_ADMIN)"
+    )
     counter_id: uuid.UUID | None = None
 
     @field_validator("role", mode="before")

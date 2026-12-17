@@ -1,13 +1,13 @@
 """Dates and times for queues. A queue day follows settings.QUEUE_TIMEZONE, not the server's clock."""
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from app.core.config import settings
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def queue_today() -> date:

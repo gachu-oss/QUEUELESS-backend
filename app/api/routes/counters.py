@@ -29,7 +29,11 @@ def list_counters(
     "",
     response_model=CounterOut,
     status_code=status.HTTP_201_CREATED,
-    responses={403: _error("NOT_ORGANISATION_ADMIN"), 404: _error("SERVICE_NOT_FOUND"), 409: _error("COUNTER_NAME_TAKEN")},
+    responses={
+        403: _error("NOT_ORGANISATION_ADMIN"),
+        404: _error("SERVICE_NOT_FOUND"),
+        409: _error("COUNTER_NAME_TAKEN"),
+    },
 )
 def create_counter(
     data: CounterCreate,
@@ -43,7 +47,11 @@ def create_counter(
 @router.patch(
     "/{counter_id}",
     response_model=CounterOut,
-    responses={403: _error("NOT_ORGANISATION_ADMIN"), 404: _error("COUNTER_NOT_FOUND"), 409: _error("COUNTER_NAME_TAKEN")},
+    responses={
+        403: _error("NOT_ORGANISATION_ADMIN"),
+        404: _error("COUNTER_NOT_FOUND"),
+        409: _error("COUNTER_NAME_TAKEN"),
+    },
 )
 def update_counter(
     counter_id: uuid.UUID,

@@ -69,7 +69,7 @@ def add_member(db: Session, organisation: Organisation, data: MemberCreate) -> M
         db.commit()
     except IntegrityError:  # the same person added twice at the same moment
         db.rollback()
-        raise api_error(409, "ALREADY_MEMBER", f"{user.full_name} is already a member of this organisation.")
+        raise api_error(409, "ALREADY_MEMBER", f"{user.full_name} is already a member of this organisation.") from None
     db.refresh(member)
     return to_member_out(member, user)
 

@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import settings
 from app.api.routes import analytics, auth, counters, health, members, organisations, services, tickets
+from app.core.config import settings
 
 app = FastAPI(title=settings.APP_NAME, version="0.1.0")
 

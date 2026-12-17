@@ -68,7 +68,9 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover - runs agai
     parser = argparse.ArgumentParser(description="Create an admin account or make an existing account an admin.")
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", required=True, help="Full name")
-    parser.add_argument("--all-organisations", action="store_true", help="Also make them ORG_ADMIN of every organisation")
+    parser.add_argument(
+        "--all-organisations", action="store_true", help="Also make them ORG_ADMIN of every organisation"
+    )
     args = parser.parse_args(argv)
 
     if not settings.DATABASE_URL:

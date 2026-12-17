@@ -69,7 +69,11 @@ def create_service(
 @router.patch(
     "/{service_id}",
     response_model=ServiceOut,
-    responses={403: _error("NOT_ORGANISATION_ADMIN"), 404: _error("SERVICE_NOT_FOUND"), 409: _error("SERVICE_PREFIX_TAKEN")},
+    responses={
+        403: _error("NOT_ORGANISATION_ADMIN"),
+        404: _error("SERVICE_NOT_FOUND"),
+        409: _error("SERVICE_PREFIX_TAKEN"),
+    },
 )
 def update_service(
     service_id: uuid.UUID,

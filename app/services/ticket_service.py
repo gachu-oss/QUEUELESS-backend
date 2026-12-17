@@ -206,7 +206,7 @@ def join_queue(db: Session, customer: Profile, service_id: uuid.UUID) -> TicketO
         except IntegrityError:  # someone took the same number at the same moment, or a double click
             db.rollback()
             if _active_ticket(db, customer.id, service.id):
-                raise _already_active_error()
+                raise _already_active_error() from None
     raise api_error(409, "QUEUE_BUSY", "The queue is busy right now. Please try again.")
 
 

@@ -84,6 +84,8 @@ def create_organisation(db: Session, data: OrganisationCreate, creator: Profile)
         db.commit()
     except IntegrityError:  # e.g. two organisations with the same name saved at the same instant
         db.rollback()
-        raise api_error(409, "ORGANISATION_ALREADY_EXISTS", "Could not create the organisation. Please try again.")
+        raise api_error(
+            409, "ORGANISATION_ALREADY_EXISTS", "Could not create the organisation. Please try again."
+        ) from None
     db.refresh(organisation)
     return organisation

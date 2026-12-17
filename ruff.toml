@@ -1,0 +1,12 @@
+# Lint and import-order rules, checked in CI: `ruff check .`
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# B008: FastAPI's `Depends(...)` in default arguments is the intended style
+ignore = ["B008"]
+
+[lint.per-file-ignores]
+# long request bodies and URLs in tests read better on one line
+"tests/*" = ["E501"]

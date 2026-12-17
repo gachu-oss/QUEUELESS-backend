@@ -86,7 +86,7 @@ def _commit(db: Session) -> None:
         db.commit()
     except IntegrityError:  # two admins saving the same name/prefix at the same moment
         db.rollback()
-        raise api_error(409, "SERVICE_ALREADY_EXISTS", "A service with this name or prefix already exists.")
+        raise api_error(409, "SERVICE_ALREADY_EXISTS", "A service with this name or prefix already exists.") from None
 
 
 # ---------- Write ----------

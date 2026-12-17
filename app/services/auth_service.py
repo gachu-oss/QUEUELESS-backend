@@ -36,7 +36,7 @@ def _save_new_user(db: Session, user: Profile) -> Profile:
         db.commit()
     except IntegrityError:  # two sign-ups with the same email at the same moment
         db.rollback()
-        raise api_error(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists.")
+        raise api_error(409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists.") from None
     db.refresh(user)
     return user
 
@@ -65,7 +65,7 @@ def google_sign_in(db: Session, data: GoogleAuthRequest) -> TokenResponse:
     try:
         claims = verify_google_id_token(data.id_token)
     except GoogleTokenError as exc:
-        raise api_error(401, "INVALID_GOOGLE_TOKEN", str(exc))
+        raise api_error(401, "INVALID_GOOGLE_TOKEN", str(exc)) from None
 
     if not claims.get("email") or not claims.get("email_verified"):
         raise api_error(401, "GOOGLE_EMAIL_NOT_VERIFIED", "Your Google email address is not verified.")
