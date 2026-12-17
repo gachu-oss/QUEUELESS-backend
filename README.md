@@ -2,6 +2,23 @@
 
 FastAPI backend for QueueLess, a queue management platform. The database is PostgreSQL hosted on Supabase.
 
+Customers join a service's queue from their phone and get a digital ticket (e.g. `GC-004`) with their live
+position and estimated wait. Staff call the next customer to their counter and move tickets through
+`WAITING -> CALLED -> SERVING -> COMPLETED`. Admins manage their organisation's services, counters and staff,
+and see today's numbers.
+
+| | |
+|---|---|
+| Frontend repository | [gachu-oss/QUEUELESS-frontEnd](https://github.com/gachu-oss/QUEUELESS-frontEnd) (React + Vite) |
+| API docs | `/docs` (Swagger) and `/redoc` on the running API |
+
+## Features
+| Role | Can |
+|---|---|
+| **Customer** | Register or sign in with Google · browse organisations and services · join a queue · see position and wait · cancel · view ticket history |
+| **Staff** | See today's queue for a service · call the next customer to a counter · start serving, complete, skip or cancel tickets |
+| **Admin** | Create an organisation · add, edit and turn off services and counters · add and remove staff · see today's analytics |
+
 ## Tech stack
 - FastAPI + Uvicorn
 - SQLAlchemy 2.0 + psycopg2 (PostgreSQL / Supabase)
@@ -14,10 +31,11 @@ app/
   main.py            # creates the FastAPI app, CORS, registers routers
   core/config.py     # settings loaded from .env
   db/session.py      # database engine, session, get_db dependency
-  api/routes/        # endpoint files (health.py, ...)
+  api/routes/        # endpoint files (auth, organisations, services, counters, members, tickets, analytics)
   models/            # SQLAlchemy models (database tables)
   schemas/           # Pydantic request/response shapes
   services/          # business logic
+  seed_demo.py       # demo accounts and data (python -m app.seed_demo)
 tests/               # pytest tests
 ```
 
@@ -35,6 +53,38 @@ uvicorn app.main:app --reload
 2. Copy the **Session pooler** connection string.
 3. Put it in `.env` as `DATABASE_URL`, changing the start to `postgresql+psycopg2://`.
 4. If your password has special characters (`@ # / :` ...), URL-encode them.
+
+## Demo accounts and data
+Fill the database with demo accounts and a live-looking queue:
+```bash
+python -m app.seed_demo
+```
+It only adds what is missing, so it is safe to run again. Queues restart every day, so **run it on the morning
+of a demo**: it adds a fresh queue for today if today has none yet.
+
+All demo accounts use the password **`QueueLess2026`** (set `DEMO_PASSWORD` before seeding to change it).
+
+| Role | Email | Name | What you see after logging in |
+|---|---|---|---|
+| Admin | `admin@queueless.demo` | Amina Wanjiru | Admin Dashboard of QueueLess Demo Clinic: services, counters, staff and today's analytics |
+| Staff | `staff1@queueless.demo` | Brian Otieno | Staff Dashboard, Counter 1 (General Consultation) |
+| Staff | `staff2@queueless.demo` | Cynthia Mutua | Staff Dashboard, Counter 2 (Pharmacy) |
+| Customer | `customer1@queueless.demo` … `customer5@queueless.demo` | David, Esther, Faith, George, Halima | Their ticket and history |
+
+**Demo data**
+- **QueueLess Demo Clinic** (Nairobi CBD): General Consultation `GC` (10 min), Pharmacy `PH` (5 min), Laboratory `LB` (15 min); Counters 1-3
+- **QueueLess Demo Bank** (Westlands): Cash Deposits & Withdrawals `CS` (4 min), Customer Service `CU` (12 min); Teller 1, Desk 1
+- **Today's General Consultation queue:** `GC-001` and `GC-002` completed, `GC-003` being served, `GC-004` and `GC-005` waiting.
+  The Admin's analytics shows real counts and an average wait.
+
+**Suggested demo flow**
+1. Log in as `customer5@queueless.demo`: ticket `GC-005`, position 2, about 10 minutes wait.
+2. Log in as `staff1@queueless.demo`: open General Consultation, complete `GC-003`, press **Call next**: `GC-004` is called.
+3. Back as the customer: now position 1.
+4. Log in as `admin@queueless.demo`: analytics updates; add a service or a counter; add a staff member.
+5. Register a new customer and join the Pharmacy queue: they get `PH-001`.
+
+The demo emails use the made-up `queueless.demo` domain, so no real mailbox is involved.
 
 ## Endpoints
 | Method | Path | Purpose |
