@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "QueueLess API"
     DATABASE_URL: str = ""
+    DB_PRE_PING: bool = True  # see app/db/session.py; false speeds up local development
     CORS_ORIGINS: str = "http://localhost:5173"
     # Optional pattern for extra frontend URLs, e.g. Vercel previews: https://.*\.vercel\.app
     CORS_ORIGIN_REGEX: str = ""

@@ -6,9 +6,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.session import get_db
+from app.db.session import get_db, warm_up_pool
 
 router = APIRouter(tags=["health"])
+# Open database connections as the app starts, so the first requests do not wait for them
+router.add_event_handler("startup", warm_up_pool)
 
 
 @router.get("/health")
