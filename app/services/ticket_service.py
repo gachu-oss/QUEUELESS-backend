@@ -7,6 +7,7 @@ Status flow:
     WAITING / CALLED -> CANCELLED   (customer gives up, or staff cancels)
 
 A queue is one service on one day (settings.QUEUE_TIMEZONE); ticket numbers restart daily: GC-001, GC-002, ...
+Tickets still active when their day has ended are closed as CANCELLED (see close_stale_tickets).
 """
 
 import uuid
@@ -101,15 +102,43 @@ def to_ticket_out(db: Session, ticket: Ticket) -> TicketOut:
 
 
 # ---------- Helpers ----------
-def _record(db: Session, ticket: Ticket, previous: str | None, changed_by: Profile | None) -> None:
+STALE_NOTE = "Closed automatically: the queue day ended before this ticket was served."
+
+
+def _record(
+    db: Session, ticket: Ticket, previous: str | None, changed_by: Profile | None, note: str | None = None
+) -> None:
     db.add(
         TicketEvent(
             ticket_id=ticket.id,
             previous_status=previous,
             new_status=ticket.status,
             changed_by=changed_by.id if changed_by else None,
+            note=note,
         )
     )
+
+
+def close_stale_tickets(db: Session, *conditions) -> int:
+    """
+    Cancel tickets that are still WAITING, CALLED or SERVING from an earlier queue day.
+
+    Queues restart every day, so such a ticket can never be served. Left open, it would also break the
+    one-active-ticket-per-service rule (and the database index behind it), which does not look at the date:
+    the customer could never join that service again. `conditions` narrow which tickets to check,
+    e.g. Ticket.customer_id == customer.id. Returns how many were closed.
+    """
+    stale = db.scalars(
+        select(Ticket).where(Ticket.status.in_(ACTIVE_STATUSES), Ticket.ticket_date < queue_today(), *conditions)
+    ).all()
+    for ticket in stale:
+        previous = ticket.status
+        ticket.status = S.CANCELLED.value
+        ticket.cancelled_at = utc_now()
+        _record(db, ticket, previous, None, STALE_NOTE)  # changed_by None: done by the system, not a person
+    if stale:
+        db.commit()
+    return len(stale)
 
 
 def _set_status(db: Session, ticket: Ticket, new_status: str, user: Profile) -> None:
@@ -149,6 +178,7 @@ def join_queue(db: Session, customer: Profile, service_id: uuid.UUID) -> TicketO
     service = db.get(Service, service_id)
     if service is None or not service.is_active:
         raise api_error(404, "SERVICE_NOT_FOUND", "This service is not available.")
+    close_stale_tickets(db, Ticket.customer_id == customer.id)
     if _active_ticket(db, customer.id, service.id):
         raise _already_active_error()
 
@@ -180,6 +210,7 @@ def join_queue(db: Session, customer: Profile, service_id: uuid.UUID) -> TicketO
 
 
 def my_tickets(db: Session, customer: Profile, limit: int = 50) -> list[TicketOut]:
+    close_stale_tickets(db, Ticket.customer_id == customer.id)  # yesterday's open tickets show as cancelled
     tickets = db.scalars(
         select(Ticket).where(Ticket.customer_id == customer.id).order_by(Ticket.created_at.desc()).limit(limit)
     ).all()
@@ -190,6 +221,7 @@ def get_ticket_for_user(db: Session, user: Profile, ticket_id: uuid.UUID) -> Tic
     """The ticket's customer, or staff of its organisation, may see it. Anyone else gets 404 (no hint it exists)."""
     ticket = db.get(Ticket, ticket_id)
     if ticket is not None:
+        close_stale_tickets(db, Ticket.id == ticket.id)  # an old open ticket is closed before anyone acts on it
         if ticket.customer_id == user.id:
             return ticket
         organisation = db.get(Organisation, ticket.organisation_id)

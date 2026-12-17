@@ -241,3 +241,57 @@ def test_customer_cannot_do_staff_actions_or_touch_others(client, setup):
 def test_unknown_status_is_422(client, setup):
     t = join(client, setup).json()
     assert set_status(client, t["id"], "DONE", setup["staff_h"]).status_code == 422
+
+
+# ======================= Stale tickets from an earlier day =======================
+def _make_yesterday(db_session, ticket_id, status="WAITING"):
+    ticket = db_session.get(Ticket, uuid.UUID(ticket_id))
+    ticket.ticket_date = queue_today() - timedelta(days=1)
+    ticket.status = status
+    db_session.commit()
+    return ticket
+
+
+@pytest.mark.parametrize("status", ["WAITING", "CALLED", "SERVING"])
+def test_unfinished_ticket_from_yesterday_does_not_block_joining(client, setup, db_session, status):
+    old = join(client, setup).json()
+    _make_yesterday(db_session, old["id"], status)
+
+    res = join(client, setup)
+    assert res.status_code == 201
+    assert res.json()["ticket_number"] == "GC-001"  # today's numbering
+
+    closed = client.get(f"/api/tickets/{old['id']}", headers=setup["c1_h"]).json()
+    assert closed["status"] == "CANCELLED"
+    assert closed["cancelled_at"] is not None
+    event = (
+        db_session.query(TicketEvent)
+        .filter_by(ticket_id=uuid.UUID(old["id"]), new_status="CANCELLED")
+        .one()
+    )
+    assert (event.previous_status, event.changed_by) == (status, None)
+    assert "queue day ended" in event.note
+
+
+def test_my_tickets_shows_yesterdays_open_ticket_as_cancelled(client, setup, db_session):
+    old = join(client, setup).json()
+    _make_yesterday(db_session, old["id"])
+    tickets = client.get("/api/tickets/me", headers=setup["c1_h"]).json()
+    assert [(t["id"], t["status"]) for t in tickets] == [(old["id"], "CANCELLED")]
+
+
+def test_staff_cannot_act_on_a_stale_ticket(client, setup, db_session):
+    old = join(client, setup).json()
+    _make_yesterday(db_session, old["id"], "CALLED")
+    res = set_status(client, old["id"], "SERVING", setup["staff_h"])
+    assert res.status_code == 409
+    assert res.json()["detail"]["code"] == "INVALID_STATUS_CHANGE"
+
+
+def test_todays_and_finished_tickets_are_left_alone(client, setup, db_session):
+    today = join(client, setup, "c2_h").json()
+    done = join(client, setup).json()
+    _make_yesterday(db_session, done["id"], "COMPLETED")
+    client.post("/api/tickets", json={"service_id": setup["service"]["id"]}, headers=setup["c1_h"])
+    assert client.get(f"/api/tickets/{today['id']}", headers=setup["c2_h"]).json()["status"] == "WAITING"
+    assert client.get(f"/api/tickets/{done['id']}", headers=setup["c1_h"]).json()["status"] == "COMPLETED"
