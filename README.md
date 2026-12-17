@@ -136,6 +136,16 @@ that Google account signs up. A Google sign-in with the same email as an existin
 | 409 | EMAIL_ALREADY_REGISTERED |
 | 401 | INVALID_CREDENTIALS, NOT_AUTHENTICATED, INVALID_TOKEN, TOKEN_EXPIRED, INVALID_GOOGLE_TOKEN, GOOGLE_EMAIL_NOT_VERIFIED |
 | 422 | Validation error (bad email, short password, passwords do not match, unknown role) |
+| 429 | TOO_MANY_ATTEMPTS: 5 wrong passwords for the same email from the same IP block login for 15 minutes (`Retry-After` header gives the seconds). A correct password resets the count. |
+
+**Errors on any endpoint**
+| Status | Code | When |
+|---|---|---|
+| 503 | DATABASE_UNAVAILABLE | The database connection dropped or timed out (e.g. Supabase restarting). Try again. |
+| 500 | INTERNAL_ERROR | An unexpected bug. The details are logged on the server, not sent to the browser. |
+
+Both keep the `{"detail": {"code", "message"}}` shape and CORS headers, so the frontend shows the message
+instead of "Cannot reach the server".
 
 ## Services
 Endpoints for the services (queues) an organisation offers. Every service belongs to the organisation in its URL.

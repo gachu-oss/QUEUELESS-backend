@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.rate_limit import login_attempts
 from app.db.session import get_db
 from app.models.profile import Profile
 from app.schemas.auth import GoogleAuthRequest, LoginRequest, RegisterRequest, TokenResponse, UserOut
@@ -25,10 +26,26 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     return auth_service.register_user(db, data)
 
 
-@router.post("/login", response_model=TokenResponse, responses={401: _error("INVALID_CREDENTIALS")})
-def login(data: LoginRequest, db: Session = Depends(get_db)):
-    """Sign in with email and password."""
-    return auth_service.login_user(db, data)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    responses={401: _error("INVALID_CREDENTIALS"), 429: _error("TOO_MANY_ATTEMPTS")},
+)
+def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    """
+    Sign in with email and password.
+    After 5 wrong passwords for the same email from the same device/network, login is blocked for 15 minutes.
+    """
+    key = login_attempts.key(data.email, request.client.host if request.client else None)
+    login_attempts.check(key)  # 429 while blocked
+    try:
+        result = auth_service.login_user(db, data)
+    except HTTPException as exc:
+        if exc.status_code == 401:
+            login_attempts.record_failure(key)
+        raise
+    login_attempts.reset(key)
+    return result
 
 
 @router.post("/google", response_model=TokenResponse, responses={401: _error("INVALID_GOOGLE_TOKEN")})

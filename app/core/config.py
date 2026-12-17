@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     BCRYPT_ROUNDS: int = 12  # password hashing cost; tests lower it to run fast
 
+    # Login brute-force protection: this many wrong passwords per email + IP blocks it for N minutes
+    LOGIN_MAX_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
     # Google sign-in: OAuth 2.0 Web client ID from Google Cloud Console
     GOOGLE_CLIENT_ID: str = ""
 

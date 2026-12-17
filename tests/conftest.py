@@ -137,3 +137,13 @@ def make_ticket(db_session):
         return ticket
 
     return _make
+
+
+@pytest.fixture(autouse=True)
+def reset_login_attempts():
+    """Every test starts with no failed logins recorded."""
+    from app.core.rate_limit import login_attempts
+
+    login_attempts.clear()
+    yield
+    login_attempts.clear()
