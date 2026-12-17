@@ -10,7 +10,7 @@ from app.core.errors import api_error
 from app.models.organisation import MemberRole, Organisation, OrganisationMember
 from app.models.profile import Profile, UserRole
 from app.schemas.member import MemberCreate, MemberOut
-from app.services.counter_management import get_counter_in_organisation
+from app.services.counter_management import get_active_counter_in_organisation
 
 
 def to_member_out(member: OrganisationMember, user: Profile) -> MemberOut:
@@ -49,7 +49,7 @@ def add_member(db: Session, organisation: Organisation, data: MemberCreate) -> M
     if data.role == MemberRole.STAFF and user.role not in (UserRole.STAFF, UserRole.ADMIN):
         raise api_error(400, "USER_NOT_STAFF", "Only accounts registered as Staff or Admin can be added as staff.")
     if data.counter_id is not None:
-        get_counter_in_organisation(db, organisation.id, data.counter_id)  # 404 if not in this organisation
+        get_active_counter_in_organisation(db, organisation.id, data.counter_id)  # 404 other org, 400 turned off
 
     member = db.scalar(
         select(OrganisationMember).where(
