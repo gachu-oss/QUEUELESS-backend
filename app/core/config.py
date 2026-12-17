@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # Google sign-in: OAuth 2.0 Web client ID from Google Cloud Console
     GOOGLE_CLIENT_ID: str = ""
 
+    # Queues restart every day at midnight in this time zone (ticket numbers go back to 001)
+    QUEUE_TIMEZONE: str = "Africa/Nairobi"
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.clock import queue_today
 from app.core.errors import api_error
 from app.models.organisation import Organisation
 from app.models.service import Service
@@ -16,16 +17,20 @@ from app.schemas.service import ServiceCreate, ServiceOut, ServiceUpdate
 # ---------- Waiting tickets ----------
 def count_waiting_tickets(db: Session, service_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     """
-    Number of WAITING tickets per service, in ONE query:
+    Number of WAITING tickets per service in today's queue, in ONE query:
         SELECT service_id, COUNT(*) FROM tickets
-        WHERE status = 'WAITING' AND service_id IN (...) GROUP BY service_id
+        WHERE status = 'WAITING' AND ticket_date = <today> AND service_id IN (...) GROUP BY service_id
     Services with no waiting tickets are missing from the result (treat as 0).
     """
     if not service_ids:
         return {}
     rows = db.execute(
         select(Ticket.service_id, func.count(Ticket.id))
-        .where(Ticket.status == TicketStatus.WAITING.value, Ticket.service_id.in_(service_ids))
+        .where(
+            Ticket.status == TicketStatus.WAITING.value,
+            Ticket.ticket_date == queue_today(),
+            Ticket.service_id.in_(service_ids),
+        )
         .group_by(Ticket.service_id)
     ).all()
     return {service_id: count for service_id, count in rows}
