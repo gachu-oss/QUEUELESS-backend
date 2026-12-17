@@ -1,0 +1,28 @@
+# Render Blueprint: Render dashboard -> New -> Blueprint -> pick this repository.
+# Secrets marked "sync: false" are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: queueless-api
+    runtime: python
+    plan: free
+    region: frankfurt # close to the Supabase project (eu-central-1)
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: DATABASE_URL # Supabase -> Connect -> Session pooler connection string
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true # Render makes a long random secret
+      - key: GOOGLE_CLIENT_ID # same client ID as the frontend's VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: CORS_ORIGINS # e.g. https://queueless.vercel.app,http://localhost:5173
+        sync: false
+      - key: CORS_ORIGIN_REGEX # optional, allows Vercel preview URLs
+        value: https://.*\.vercel\.app
+      - key: QUEUE_TIMEZONE
+        value: Africa/Nairobi
