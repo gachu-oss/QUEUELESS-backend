@@ -25,6 +25,7 @@ from app.models.profile import Profile, UserRole
 from app.models.service import Service
 from app.models.ticket import ACTIVE_STATUSES, Ticket, TicketEvent, TicketStatus
 from app.schemas.ticket import TicketOut
+from app.services.counter_management import get_active_counter_in_organisation
 
 S = TicketStatus
 
@@ -269,12 +270,8 @@ def call_next(db: Session, user: Profile, service_id: uuid.UUID, counter_id: uui
     """Call the longest-waiting customer. Returns None when nobody is waiting."""
     service = _service_or_404(db, service_id)
     _require_service_staff(db, user, service)
-    if counter_id is not None:
-        counter = db.scalar(
-            select(Counter).where(Counter.id == counter_id, Counter.organisation_id == service.organisation_id)
-        )
-        if counter is None:
-            raise api_error(404, "COUNTER_NOT_FOUND", "Counter not found in this organisation.")
+    if counter_id is not None:  # 404 if in another organisation, 400 COUNTER_INACTIVE if turned off
+        get_active_counter_in_organisation(db, service.organisation_id, counter_id)
 
     # FOR UPDATE SKIP LOCKED: two counters pressing "Call next" together never get the same customer (Postgres)
     ticket = db.scalar(_waiting_order(service.id).limit(1).with_for_update(skip_locked=True))
