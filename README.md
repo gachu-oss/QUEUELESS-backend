@@ -48,7 +48,7 @@ uvicorn app.main:app --reload
 | GET | /api/auth/me | Current user (needs token) |
 | GET, POST | /api/organisations | List organisations (public) · create one (admin) |
 | GET, POST, PATCH | /api/organisations/{id}/services | Services of an organisation (see below) |
-| GET, POST | /api/organisations/{id}/counters | Counters (list: org staff · create: org admin) |
+| GET, POST, PATCH | /api/organisations/{id}/counters | Counters (list: org staff · create, edit, turn off: org admin) |
 | GET, POST, DELETE | /api/organisations/{id}/members | Staff and admins of an organisation (org admin) |
 | GET | /api/organisations/{id}/analytics | Today's ticket counts and average wait (org admin) |
 | POST | /api/tickets | Customer joins a queue |
