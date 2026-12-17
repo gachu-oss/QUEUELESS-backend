@@ -6,6 +6,14 @@ def test_warm_up_runs_at_startup():
     assert session.warm_up_pool in app.router.on_startup
 
 
+def test_engine_options_set_pool_and_timeout_for_postgres_only():
+    assert session._engine_options(False) == {}
+    pg = session._engine_options(True)
+    assert pg["pool_size"] == 5
+    assert pg["max_overflow"] == 2
+    assert pg["connect_args"]["connect_timeout"] == 10
+
+
 def test_warm_up_does_nothing_without_postgres(monkeypatch):
     started = []
     monkeypatch.setattr(session.threading.Thread, "start", lambda self: started.append(self))

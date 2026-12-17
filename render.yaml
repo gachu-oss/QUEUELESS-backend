@@ -22,7 +22,7 @@ services:
         sync: false
       - key: CORS_ORIGINS # e.g. https://queueless.vercel.app,http://localhost:5173
         sync: false
-      - key: CORS_ORIGIN_REGEX # optional, allows Vercel preview URLs
-        value: https://.*\.vercel\.app
+      - key: CORS_ORIGIN_REGEX # optional, allows QueueLess Vercel preview URLs
+        value: https://queueless(-[a-z0-9-]+)*\.vercel\.app
       - key: QUEUE_TIMEZONE
         value: Africa/Nairobi

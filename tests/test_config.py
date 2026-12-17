@@ -18,7 +18,7 @@ def test_database_url_can_be_pasted_as_supabase_shows_it(given, expected):
 
 
 def test_cors_origins_list_splits_and_trims():
-    settings = Settings(JWT_SECRET="x", CORS_ORIGINS=" https://queueless.vercel.app , http://localhost:5173,, ")
+    settings = Settings(JWT_SECRET="x", CORS_ORIGINS=" https://queueless.vercel.app/ , http://localhost:5173/ ,, / ")
     assert settings.cors_origins_list == ["https://queueless.vercel.app", "http://localhost:5173"]
 
 

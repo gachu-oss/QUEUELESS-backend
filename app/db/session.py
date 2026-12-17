@@ -8,6 +8,25 @@ from app.core.config import settings
 _url = settings.database_url or "sqlite://"
 _is_postgres = _url.startswith("postgresql")
 
+
+def _engine_options(is_postgres: bool) -> dict:
+    if not is_postgres:
+        return {}
+    return {
+        "pool_size": 5,
+        "max_overflow": 2,  # stay under Supabase free-tier's ~15-connection limit during rolling deploys
+        "connect_args": {
+            "connect_timeout": 10,
+            # TCP keepalives stop routers and Supabase's pooler from silently dropping idle connections,
+            # so the pool rarely has to open a new one (a new Supabase connection takes seconds)
+            "keepalives": 1,
+            "keepalives_idle": 30,
+            "keepalives_interval": 10,
+            "keepalives_count": 3,
+        },
+    }
+
+
 # The engine does not connect until it is first used,
 # so the app can start even if DATABASE_URL is not set yet.
 engine = create_engine(
@@ -16,11 +35,7 @@ engine = create_engine(
     # ~1 ms on Render next to Supabase but ~0.2 s from a laptop in Nairobi: set DB_PRE_PING=false locally.
     pool_pre_ping=settings.DB_PRE_PING,
     pool_recycle=1800,  # replace connections every 30 minutes so none goes stale
-    # TCP keepalives stop routers and Supabase's pooler from silently dropping idle connections,
-    # so the pool rarely has to open a new one (a new Supabase connection takes seconds)
-    connect_args={"keepalives": 1, "keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 3}
-    if _is_postgres
-    else {},
+    **_engine_options(_is_postgres),
 )
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
