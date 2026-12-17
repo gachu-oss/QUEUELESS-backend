@@ -6,7 +6,7 @@ from app.core.config import settings
 # The engine does not connect until it is first used,
 # so the app can start even if DATABASE_URL is not set yet.
 engine = create_engine(
-    settings.DATABASE_URL or "sqlite://",
+    settings.database_url or "sqlite://",
     pool_pre_ping=True,  # check a connection is alive before using it (Supabase closes idle ones)
 )
 

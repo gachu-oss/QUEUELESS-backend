@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "QueueLess API"
     DATABASE_URL: str = ""
     CORS_ORIGINS: str = "http://localhost:5173"
+    # Optional pattern for extra frontend URLs, e.g. Vercel previews: https://.*\.vercel\.app
+    CORS_ORIGIN_REGEX: str = ""
 
     # JWT (tokens issued by this API)
     JWT_SECRET: str  # required: the app will not start without it
@@ -21,6 +23,18 @@ class Settings(BaseSettings):
 
     # Queues restart every day at midnight in this time zone (ticket numbers go back to 001)
     QUEUE_TIMEZONE: str = "Africa/Nairobi"
+
+    @property
+    def database_url(self) -> str:
+        """
+        DATABASE_URL for SQLAlchemy. Supabase and Render show it as postgres:// or postgresql://;
+        both are changed to postgresql+psycopg2:// so it can be pasted as-is.
+        """
+        url = self.DATABASE_URL.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg2://" + url[len(prefix):]
+        return url
 
     @property
     def cors_origins_list(self) -> list[str]:
