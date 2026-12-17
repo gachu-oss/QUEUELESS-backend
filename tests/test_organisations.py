@@ -160,7 +160,8 @@ def test_login_returns_organisation_id(client, admin, created):
 def test_organisation_id_is_null_for_customers_and_new_admins(client, make_user, register):
     _, customer = make_user("c@example.com", "CUSTOMER")
     assert client.get("/api/auth/me", headers=customer).json()["organisation_id"] is None
-    assert register(email="new-admin@example.com", role="ADMIN").json()["user"]["organisation_id"] is None
+    _, new_admin = make_user("new-admin@example.com", "ADMIN")
+    assert client.get("/api/auth/me", headers=new_admin).json()["organisation_id"] is None
 
 
 def test_staff_member_gets_their_organisation_id(client, admin, created, make_user, add_member, db_session):

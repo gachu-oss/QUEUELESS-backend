@@ -54,6 +54,16 @@ uvicorn app.main:app --reload
 3. Put it in `.env` as `DATABASE_URL`, changing the start to `postgresql+psycopg2://`.
 4. If your password has special characters (`@ # / :` ...), URL-encode them.
 
+## Admin accounts
+Signing up (email or Google) can only create **Customer** or **Staff** accounts; the API refuses `"role": "ADMIN"`.
+Admins are created from the command line instead:
+```bash
+ADMIN_PASSWORD='choose-a-password' python -m app.create_admin --email you@example.com --name "Your Name" --all-organisations
+```
+If the email already has an account, it becomes an admin and its password and name are updated.
+`--all-organisations` also makes them an organisation admin of every organisation, so their Admin Dashboard opens
+on one straight away. Leave out `ADMIN_PASSWORD` to be asked for the password instead.
+
 ## Demo accounts and data
 Fill the database with demo accounts and a live-looking queue:
 ```bash

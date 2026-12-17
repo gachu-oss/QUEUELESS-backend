@@ -78,8 +78,14 @@ def make_user(register, db_session):
     from app.models.profile import Profile
 
     def _make(email, role="CUSTOMER"):
-        token = register(email=email, role=role).json()["access_token"]
+        # Admins can't sign up, so they sign up as customers and are promoted, like `app.create_admin` does
+        token = register(email=email, role="CUSTOMER" if role == "ADMIN" else role).json()["access_token"]
         user = db_session.query(Profile).filter_by(email=email).one()
+        if role == "ADMIN":
+            from app.models.profile import UserRole
+
+            user.role = UserRole.ADMIN
+            db_session.commit()
         return user, {"Authorization": f"Bearer {token}"}
 
     return _make

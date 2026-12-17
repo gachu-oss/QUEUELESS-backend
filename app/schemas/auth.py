@@ -6,12 +6,21 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, mo
 from app.models.profile import UserRole
 
 
+def _no_admin_sign_up(value):
+    """Admin accounts are created with `python -m app.create_admin`, never by signing up."""
+    if value == UserRole.ADMIN:
+        raise ValueError("Admin accounts can't be created by signing up")
+    return value
+
+
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120, examples=["Jane Doe"])
     email: EmailStr = Field(examples=["jane@example.com"])
-    role: UserRole = Field(default=UserRole.CUSTOMER, description="CUSTOMER | STAFF | ADMIN")
+    role: UserRole = Field(default=UserRole.CUSTOMER, description="CUSTOMER | STAFF (ADMIN is refused)")
     password: str = Field(min_length=6, max_length=72)
     confirm_password: str | None = Field(default=None, description="Optional; must match password if sent")
+
+    _role = field_validator("role")(_no_admin_sign_up)
 
     @field_validator("full_name")
     @classmethod
@@ -43,8 +52,11 @@ class LoginRequest(BaseModel):
 class GoogleAuthRequest(BaseModel):
     id_token: str = Field(min_length=10, description="The 'credential' returned by Google Sign-In")
     role: UserRole = Field(
-        default=UserRole.CUSTOMER, description="Used only when this Google account signs up for the first time"
+        default=UserRole.CUSTOMER,
+        description="Used only when this Google account signs up for the first time. CUSTOMER | STAFF",
     )
+
+    _role = field_validator("role")(_no_admin_sign_up)
 
 
 class UserOut(BaseModel):

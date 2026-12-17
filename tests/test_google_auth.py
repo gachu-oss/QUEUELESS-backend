@@ -38,11 +38,18 @@ def test_google_new_user_can_choose_role(client, fake_google):
 
 def test_google_returning_user_keeps_role(client, fake_google, db_session):
     fake_google(CLAIMS)
-    first = post_google(client, role="ADMIN").json()["user"]
+    first = post_google(client, role="STAFF").json()["user"]
     second = post_google(client, role="CUSTOMER").json()["user"]
     assert first["id"] == second["id"]
-    assert second["role"] == "ADMIN"
+    assert second["role"] == "STAFF"
     assert db_session.query(Profile).count() == 1
+
+
+def test_google_refuses_admin_sign_up(client, fake_google, db_session):
+    fake_google(CLAIMS)
+    res = post_google(client, role="ADMIN")
+    assert res.status_code == 422
+    assert db_session.query(Profile).count() == 0
 
 
 def test_google_links_existing_password_account(client, fake_google, register, db_session):

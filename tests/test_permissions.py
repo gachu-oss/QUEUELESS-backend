@@ -32,9 +32,10 @@ def test_routes():
 
 
 @pytest.fixture()
-def token_for(register):
+def token_for(make_user):
     def _token(role):
-        return register(email=f"{role.lower()}@example.com", role=role).json()["access_token"]
+        _, headers = make_user(f"{role.lower()}@example.com", role)
+        return headers["Authorization"].removeprefix("Bearer ")
 
     return _token
 

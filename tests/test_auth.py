@@ -11,7 +11,7 @@ def bearer(token):
 
 
 # ---------- Register ----------
-@pytest.mark.parametrize("role", ["CUSTOMER", "STAFF", "ADMIN"])
+@pytest.mark.parametrize("role", ["CUSTOMER", "STAFF"])
 def test_register_each_role(register, role):
     res = register(email=f"{role}@example.com", role=role)
     assert res.status_code == 201
@@ -79,9 +79,9 @@ def test_login_wrong_details(client, register, email, password):
 
 
 # ---------- /me and tokens ----------
-def test_me_with_valid_token(client, register):
-    token = register(role="ADMIN").json()["access_token"]
-    res = client.get("/api/auth/me", headers=bearer(token))
+def test_me_with_valid_token(client, make_user):
+    _, headers = make_user("jane@example.com", "ADMIN")
+    res = client.get("/api/auth/me", headers=headers)
     assert res.status_code == 200
     assert res.json()["email"] == "jane@example.com"
     assert res.json()["role"] == "ADMIN"
@@ -119,3 +119,10 @@ def test_verify_password_edge_cases():
     assert verify_password("x", "not-a-bcrypt-hash") is False
     assert verify_password("x", hash_password("x")) is True
 
+
+
+def test_register_refuses_admin_role(register, db_session):
+    res = register(email="wannabe@example.com", role="ADMIN")
+    assert res.status_code == 422
+    assert "Admin accounts can't be created by signing up" in str(res.json()["detail"])
+    assert db_session.query(Profile).count() == 0
