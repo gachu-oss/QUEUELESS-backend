@@ -222,11 +222,10 @@ def get_ticket_for_user(db: Session, user: Profile, ticket_id: uuid.UUID) -> Tic
     """The ticket's customer, or staff of its organisation, may see it. Anyone else gets 404 (no hint it exists)."""
     ticket = db.get(Ticket, ticket_id)
     if ticket is not None:
-        close_stale_tickets(db, Ticket.id == ticket.id)  # an old open ticket is closed before anyone acts on it
-        if ticket.customer_id == user.id:
-            return ticket
-        organisation = db.get(Organisation, ticket.organisation_id)
-        if is_organisation_staff(db, user, organisation):
+        is_owner = ticket.customer_id == user.id
+        is_staff = not is_owner and is_organisation_staff(db, user, db.get(Organisation, ticket.organisation_id))
+        if is_owner or is_staff:
+            close_stale_tickets(db, Ticket.id == ticket.id)  # an old open ticket is closed before anyone acts on it
             return ticket
     raise api_error(404, "TICKET_NOT_FOUND", "Ticket not found.")
 

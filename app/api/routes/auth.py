@@ -22,7 +22,7 @@ def _error(example_code: str) -> dict:
     responses={409: _error("EMAIL_ALREADY_REGISTERED")},
 )
 def register(data: RegisterRequest, db: Session = Depends(get_db)):
-    """Create an account with full name, email, role (CUSTOMER | STAFF | ADMIN) and password."""
+    """Create an account with full name, email, role (CUSTOMER | STAFF) and password."""
     return auth_service.register_user(db, data)
 
 

@@ -29,3 +29,8 @@ app.include_router(counters.router)
 app.include_router(members.router)
 app.include_router(tickets.router)
 app.include_router(analytics.router)
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "docs": "/docs"}
